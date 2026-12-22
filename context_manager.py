@@ -21,6 +21,26 @@ DEFAULT_REFERENCES = (
     ROOT / "reference_documents" / "iaq_parameter_relationships.md",
 )
 DEFAULT_OUTPUT = Path(__file__).resolve().parent / "data" / "conversations"
+RESPONSE_FORMAT = (
+    '\n\nZwróć wyłącznie jeden poprawny obiekt JSON, bez Markdown, bloków <think> '
+    'ani tekstu poza JSON. Użyj dokładnie następujących pól:\n'
+    '{"metric_status":{"co2":"unknown","co":"unknown","pm_2_5":"unknown",'
+    '"pm_10":"unknown","temp":"unknown","humidity":"unknown"},'
+    '"anomalies":[],"narrative":"Uzasadnienie oceny i jej ograniczenia."}\n'
+    'To wzór struktury, a nie gotowa ocena. Dla każdego z sześciu parametrów '
+    'ustaw metric_status na "normal", "anomaly" albo "unknown" zgodnie z oceną. '
+    'Użyj "unknown", gdy nie ma wystarczających podstaw do oceny; '
+    'nie zastępuj niepewności wartością "normal". '
+    'W anomalies umieść kody anomalii, np. "co2_high", "temp_low" lub '
+    '"co2_unusual_change". Każdy kod musi odpowiadać parametrowi ze statusem '
+    '"anomaly", a każdy parametr ze statusem "anomaly" musi mieć kod na liście. '
+    'Pusta lista anomalies oznacza brak wskazanych anomalii, ale przy statusach '
+    '"unknown" nie potwierdza ich nieobecności. '
+    'W narrative opisz po polsku przesłanki, wartości, jednostki, czas, '
+    'rozróżnienie przekroczeń progów i nietypowych zmian oraz niepewność. '
+    'Dla prognozy statusy i kody odnoszą się do przewidywanych anomalii '
+    'w przyszłym przedziale, a nie do bieżących obserwacji.'
+)
 
 
 def read_references(paths: list[Path] | tuple[Path, ...]) -> list[dict]:
@@ -65,7 +85,8 @@ def analysis_prompt(measurement_id: str, analysis_input: dict) -> str:
         "i wcześniejszego kontekstu konwersacji. Wskaż parametr, czas, wartość, "
         "jednostkę, podstawę oceny oraz niepewność. Oddziel przekroczenia progów "
         "od nietypowych zmian i nie utożsamiaj niepełnych danych z brakiem anomalii. "
-        "Nie prognozuj jeszcze kolejnego przedziału.\n\nWsad (JSON):\n"
+        "Nie prognozuj jeszcze kolejnego przedziału."
+        + RESPONSE_FORMAT + "\n\nWsad (JSON):\n"
         + json.dumps({"measurement_id": measurement_id, **analysis_input}, ensure_ascii=False, allow_nan=False)
     )
 
@@ -80,6 +101,7 @@ def forecast_prompt(measurement_id: str, analysis_input: dict, target_window: di
         "Wskaż przewidywane anomalie, przesłanki i niepewność. "
         "Jeśli dane nie pozwalają na wiarygodną prognozę, zaznacz to wyraźnie. "
         "Nie zakładaj znajomości przyszłych pomiarów."
+        + RESPONSE_FORMAT
     )
 
 
