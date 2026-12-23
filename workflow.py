@@ -7,15 +7,24 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
-from .http_client import NetworkError, load_env
-
-from .api_client import APIError, UTC, WINDOW, IAQAPIClient, scheduled_windows, utc_now
-from .context_manager import (
-    AnythingLLMClient, add_analysis_question, ask_in_conversation,
-    ask_in_copy, initialize_conversation, prepare_analysis_context, prepare_forecast_request,
-)
-from .data_preparation import format_for_analysis, prepare_batch
-from .storage import DataStorage
+if __package__:
+    from .http_client import NetworkError, load_env
+    from .api_client import APIError, UTC, WINDOW, IAQAPIClient, scheduled_windows, utc_now
+    from .context_manager import (
+        AnythingLLMClient, add_analysis_question, ask_in_conversation,
+        ask_in_copy, initialize_conversation, prepare_analysis_context, prepare_forecast_request,
+    )
+    from .data_preparation import format_for_analysis, prepare_batch
+    from .storage import DataStorage
+else:
+    from http_client import NetworkError, load_env
+    from api_client import APIError, UTC, WINDOW, IAQAPIClient, scheduled_windows, utc_now
+    from context_manager import (
+        AnythingLLMClient, add_analysis_question, ask_in_conversation,
+        ask_in_copy, initialize_conversation, prepare_analysis_context, prepare_forecast_request,
+    )
+    from data_preparation import format_for_analysis, prepare_batch
+    from storage import DataStorage
 
 LOGGER = logging.getLogger(__name__)
 

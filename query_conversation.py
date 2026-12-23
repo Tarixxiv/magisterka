@@ -6,8 +6,12 @@ import os
 import sys
 from pathlib import Path
 
-from .http_client import NetworkError, load_env
-from system_presentation.context_manager import AnythingLLMClient, ask_in_conversation, ask_in_copy
+if __package__:
+    from .http_client import NetworkError, load_env
+    from .context_manager import AnythingLLMClient, ask_in_conversation, ask_in_copy
+else:
+    from http_client import NetworkError, load_env
+    from context_manager import AnythingLLMClient, ask_in_conversation, ask_in_copy
 
 
 def main(argv: list[str] | None = None) -> int:

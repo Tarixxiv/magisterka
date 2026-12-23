@@ -11,9 +11,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .http_client import Http, NetworkError, load_env
-
-from .api_client import iso
+if __package__:
+    from .http_client import Http, NetworkError, load_env
+    from .api_client import iso
+else:
+    from http_client import Http, NetworkError, load_env
+    from api_client import iso
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_REFERENCES = (

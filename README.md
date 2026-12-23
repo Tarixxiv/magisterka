@@ -10,7 +10,7 @@ czasowy. Pomiary, analizy i prognozy są zapisywane lokalnie w plikach JSON.
 - Uruchomiona osobna instancja AnythingLLM z dostępnym API deweloperskim.
 - Dostawca i model LLM skonfigurowani w AnythingLLM oraz dostęp do ich usługi.
 - Połączenie ze źródłem pomiarów Boston Public Schools.
-- Możliwość zapisu w katalogu `system_presentation/data/`, tworzonym przez aplikację.
+- Możliwość zapisu w katalogu `data/`, tworzonym przez aplikację.
 
 Rolę klienta API dostawcy usługi LLM pełni AnythingLLM. Aplikacja z tego
 repozytorium komunikuje się z nim przez HTTP. Obie aplikacje mogą działać na
@@ -29,6 +29,10 @@ git clone https://github.com/Tarixxiv/magisterka.git
 cd magisterka
 python --version
 ```
+
+Można też pobrać ZIP repozytorium z GitHub i rozpakować go. Dalsze polecenia
+wykonujemy z katalogu zawierającego `workflow.py`. Wymagany jest Python 3.11
+lub nowszy. Nie trzeba instalować dodatkowych bibliotek przez `pip`.
 
 ### 2. Przygotuj AnythingLLM
 
@@ -55,8 +59,8 @@ Dokumentacja producenta:
 ### 3. Uzupełnij konfigurację aplikacji
 
 ```powershell
-Copy-Item .\system_presentation\.env.example .\system_presentation\.env
-notepad .\system_presentation\.env
+Copy-Item .\.env.example .\.env
+notepad .\.env
 ```
 
 Polecenie kopiowania wykonaj przy pierwszej konfiguracji. Jeśli `.env` już
@@ -72,13 +76,12 @@ konfigurujemy osobno w AnythingLLM.
 
 Adres powinien zawierać protokół, host i port, bez końcówek `/api`, `/api/v1`
 lub `/api/docs`. Zmienne środowiskowe procesu mają pierwszeństwo przed `.env`.
-Program szuka `.env` najpierw w `system_presentation`, a w razie jego braku
-również w katalogu nadrzędnym. Plik `.env` jest pomijany przez Git.
+Plik `.env` umieść obok `workflow.py`. Jest on pomijany przez Git.
 
 ### 4. Sprawdź połączenie z API AnythingLLM
 
 ```powershell
-python -c "import os; from system_presentation.http_client import load_env; from system_presentation.context_manager import AnythingLLMClient; load_env(); c = AnythingLLMClient(os.environ.get('ANYTHINGLLM_BASE_URL', 'http://localhost:3001'), os.environ.get('ANYTHINGLLM_API_KEY', ''), timeout=10); r = c.http.request('GET', '/api/v1/workspaces'); assert isinstance(r.get('workspaces'), list), 'Unexpected API response'; print('AnythingLLM API: OK')"
+python -c "import os; from http_client import load_env; from context_manager import AnythingLLMClient; load_env(); c = AnythingLLMClient(os.environ.get('ANYTHINGLLM_BASE_URL', 'http://localhost:3001'), os.environ.get('ANYTHINGLLM_API_KEY', ''), timeout=10); r = c.http.request('GET', '/api/v1/workspaces'); assert isinstance(r.get('workspaces'), list), 'Unexpected API response'; print('AnythingLLM API: OK')"
 ```
 
 Oczekiwany wynik: `AnythingLLM API: OK`. Ten odczyt sprawdza adres, klucz
@@ -88,7 +91,7 @@ Samo powodzenie tego sprawdzenia nie potwierdza jeszcze działania analizy LLM.
 ### 5. Uruchom pełny proces
 
 ```powershell
-python -m system_presentation.workflow
+python workflow.py
 ```
 
 Pierwszy wsad jest pobierany po inicjalizacji konwersacji. Następne cykle są
@@ -96,6 +99,10 @@ planowane co pięć minut. Każdy cykl czeka na zakończenie analizy, zapis anal
 prognozę i zapis prognozy przed rozpoczęciem następnego.
 
 Zatrzymanie programu: `Ctrl+C` w terminalu.
+
+Kod obsługuje także układ z podfolderem `system_presentation`: wtedy z katalogu
+nadrzędnego można użyć `python -m system_presentation.workflow`. Dla pokazanej
+poniżej struktury repozytorium używamy `python workflow.py`.
 
 ## Oczekiwany rezultat
 
@@ -122,9 +129,9 @@ cyklu bez wywoływania LLM. Raporty walidacji trafiają wyłącznie do konsoli.
 Wyniki można odczytać poleceniami:
 
 ```powershell
-python -m system_presentation.storage measurements
-python -m system_presentation.storage results --kind analysis
-python -m system_presentation.storage results --kind forecast
+python storage.py measurements
+python storage.py results --kind analysis
+python storage.py results --kind forecast
 ```
 
 ## Przepływ procesu
@@ -176,21 +183,19 @@ odrzucenia liczbowego pomiaru — jego interpretacja należy do analizy.
 ```text
 magisterka/
 ├── README.md
-└── system_presentation/
-    ├── __init__.py
-    ├── api_client.py
-    ├── data_preparation.py
-    ├── storage.py
-    ├── context_manager.py
-    ├── http_client.py
-    ├── query_conversation.py
-    ├── workflow.py
-    ├── README.md
-    ├── .env.example
-    ├── .gitignore
-    └── reference_documents/
-        ├── BPS Indoor Air Quality Monitoring and Response Action Plan.txt
-        └── iaq_parameter_relationships.md
+├── __init__.py
+├── api_client.py
+├── data_preparation.py
+├── storage.py
+├── context_manager.py
+├── http_client.py
+├── query_conversation.py
+├── workflow.py
+├── .env.example
+├── .gitignore
+└── reference_documents/
+    ├── BPS Indoor Air Quality Monitoring and Response Action Plan.txt
+    └── iaq_parameter_relationships.md
 ```
 
 `workflow.py` pokazuje kolejność przetwarzania. `context_manager.py` zawiera
@@ -199,14 +204,14 @@ prompty i obsługę konwersacji z AnythingLLM. `api_client.py` pobiera pomiary,
 `http_client.py` obsługuje HTTP i konfigurację. `query_conversation.py`
 udostępnia osobne wywołania konwersacji na potrzeby diagnostyki.
 
-Dokumenty referencyjne są wczytywane automatycznie z folderu pakietu.
+Dokumenty referencyjne są wczytywane automatycznie z folderu `reference_documents` obok kodu.
 Przekazujemy ich pełną treść jako kontekst referencyjny; ten wariant nie
 uruchamia wyszukiwania RAG ani tworzenia embeddingów.
 
 Podczas działania powstaje katalog:
 
 ```text
-system_presentation/data/
+data/
 ├── storage/
 │   ├── measurements/     # historia pomiarów: jeden dokument JSON na wsad
 │   └── results/          # analizy i prognozy: osobne dokumenty JSON
@@ -216,7 +221,10 @@ system_presentation/data/
 
 Oba rodzaje wyników wskazują dokument pomiarów przez `measurement_id`.
 Prognoza zawiera dodatkowo `target_window`. Odpowiedź modelu znajduje się
-w `response.textResponse`. Konwersacje i ich wątki są również przechowywane
+w `response.textResponse`. Prompty wymagają pól `metric_status` (wartości
+`normal`, `anomaly`, `unknown`), `anomalies` i `narrative`. Odpowiedź jest
+zapisywana jako tekst bez parsowania i walidacji tego schematu; model może
+dodać blok `<think>` przed JSON. Konwersacje i ich wątki są również przechowywane
 w instancji AnythingLLM. Katalog `data/` i plik `.env` są pomijane przez Git;
 repozytorium nie zawiera historii wcześniejszych uruchomień ani kluczy API.
 
@@ -224,16 +232,38 @@ repozytorium nie zawiera historii wcześniejszych uruchomień ani kluczy API.
 
 | Objaw | Co sprawdzić |
 | --- | --- |
-| `No module named system_presentation` | Uruchom polecenie z katalogu nadrzędnego folderu `system_presentation`. |
-| Brak klucza API | Uzupełnij `system_presentation/.env` i sprawdź nazwę `ANYTHINGLLM_API_KEY`. |
+| Błąd importu lub brak `workflow.py` | Pobierz cały projekt i uruchom `python workflow.py` z katalogu zawierającego ten plik. |
+| Brak klucza API | Uzupełnij `.env` i sprawdź nazwę `ANYTHINGLLM_API_KEY`. |
 | HTTP 401/403 z AnythingLLM | Sprawdź klucz API AnythingLLM oraz jego uprawnienia. |
 | Brak połączenia z AnythingLLM | Sprawdź, czy aplikacja i jej API działają, oraz adres i port. W razie błędu proxy sprawdź konfigurację sieci terminala. |
 | Odczyt listy workspace działa, ale analiza nie | Sprawdź dostawcę, model i jego klucz w AnythingLLM, dostępność usługi, limit kontekstu i limit czasu żądania. |
 | Wsad odrzucony | Odczytaj raport walidacji w konsoli; sprawdź obecność wszystkich parametrów i aktualność danych źródłowych. |
-| Brak dokumentu referencyjnego | Skopiuj cały folder `system_presentation`, włącznie z `reference_documents/`. |
+| Brak dokumentu referencyjnego | Pobierz cały projekt, włącznie z `reference_documents/`. |
 
 Źródło pomiarów można sprawdzić osobno, bez AnythingLLM:
 
 ```powershell
-python -m system_presentation.api_client --once
+python api_client.py --once
 ```
+
+## Stan i ograniczenia prototypu
+
+- Zweryfikowano 87 testów offline oraz dwa pełne cykle w odizolowanej kopii
+  projektu z symulowanymi API. Test offline nie potwierdza dostępności
+  zewnętrznego źródła ani modelu LLM w środowisku osoby uruchamiającej.
+- Wywołania modelu mogą wykorzystać płatny limit dostawcy skonfigurowanego
+  w AnythingLLM. Każdy poprawny wsad powoduje zapytanie o analizę i o prognozę.
+- Nowe uruchomienie tworzy nową konwersację. Nie wznawia automatycznie
+  niedokończonego cyklu i nie usuwa poprzednich workspace ani wątków.
+- Błąd pobrania pomiarów pozwala przejść do następnego cyklu. Błąd LLM lub
+  zapisu wyniku zatrzymuje program; wcześniej zapisane pomiary i analizy pozostają.
+  Zapytania LLM nie są automatycznie ponawiane po timeout.
+- Długie przetwarzanie opóźnia następny odczyt. Po długiej przerwie harmonogram
+  raportuje pominięte okna, bez automatycznego odtwarzania historii pomiarów.
+- Dokumenty i historia muszą mieścić się w kontekście wybranego modelu.
+  AnythingLLM otrzymuje limit historii `openAiHistory=20`; aplikacja nie liczy
+  tokenów i nie gwarantuje przekazania całej dotychczasowej konwersacji do modelu.
+- Dokument BPS zawiera historyczny plan zajęć 2025–2026. Nie traktujemy go
+  jako potwierdzenia aktualnych godzin pracy ani obecności osób.
+- Program nie realizuje obecnie automatycznego zakończenia pracy o godzinie
+  zamknięcia obiektu ani automatycznej oceny trafności prognoz.

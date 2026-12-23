@@ -10,7 +10,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .api_client import DEVICE_ID, PARAMETERS, SITE_ID, WINDOW, iso, reject_non_json_number
+if __package__:
+    from .api_client import DEVICE_ID, PARAMETERS, SITE_ID, WINDOW, iso, reject_non_json_number
+else:
+    from api_client import DEVICE_ID, PARAMETERS, SITE_ID, WINDOW, iso, reject_non_json_number
 
 UTC = timezone.utc
 TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})?\Z")
