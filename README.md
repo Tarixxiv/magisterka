@@ -245,25 +245,3 @@ repozytorium nie zawiera historii wcześniejszych uruchomień ani kluczy API.
 ```powershell
 python api_client.py --once
 ```
-
-## Stan i ograniczenia prototypu
-
-- Zweryfikowano 87 testów offline oraz dwa pełne cykle w odizolowanej kopii
-  projektu z symulowanymi API. Test offline nie potwierdza dostępności
-  zewnętrznego źródła ani modelu LLM w środowisku osoby uruchamiającej.
-- Wywołania modelu mogą wykorzystać płatny limit dostawcy skonfigurowanego
-  w AnythingLLM. Każdy poprawny wsad powoduje zapytanie o analizę i o prognozę.
-- Nowe uruchomienie tworzy nową konwersację. Nie wznawia automatycznie
-  niedokończonego cyklu i nie usuwa poprzednich workspace ani wątków.
-- Błąd pobrania pomiarów pozwala przejść do następnego cyklu. Błąd LLM lub
-  zapisu wyniku zatrzymuje program; wcześniej zapisane pomiary i analizy pozostają.
-  Zapytania LLM nie są automatycznie ponawiane po timeout.
-- Długie przetwarzanie opóźnia następny odczyt. Po długiej przerwie harmonogram
-  raportuje pominięte okna, bez automatycznego odtwarzania historii pomiarów.
-- Dokumenty i historia muszą mieścić się w kontekście wybranego modelu.
-  AnythingLLM otrzymuje limit historii `openAiHistory=20`; aplikacja nie liczy
-  tokenów i nie gwarantuje przekazania całej dotychczasowej konwersacji do modelu.
-- Dokument BPS zawiera historyczny plan zajęć 2025–2026. Nie traktujemy go
-  jako potwierdzenia aktualnych godzin pracy ani obecności osób.
-- Program nie realizuje obecnie automatycznego zakończenia pracy o godzinie
-  zamknięcia obiektu ani automatycznej oceny trafności prognoz.
